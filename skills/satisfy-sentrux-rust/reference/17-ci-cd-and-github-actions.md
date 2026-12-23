@@ -1,4 +1,4 @@
-# 10 - CI/CD Integration & Quality Gating
+# 17 - CI/CD Integration & Quality Gating
 
 ## Overview
 

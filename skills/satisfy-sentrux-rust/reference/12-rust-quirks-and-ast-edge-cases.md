@@ -1,4 +1,4 @@
-# 11 - Rust-Specific Quirks & Tree-Sitter AST Edge Cases
+# 12 - Rust-Specific Quirks & Tree-Sitter AST Edge Cases
 
 ## Overview
 
@@ -47,6 +47,7 @@ Sentrux extracts both **import edges** and **call edges**:
 - **Dynamic Dispatch (`Box<dyn Trait>` / `&dyn Trait`)**:
   - The call edge points only to the interface definition in the port/domain module.
   - The concrete infrastructure adapter is fully decoupled from the caller, achieving 100% boundary isolation.
+- **Avoid `Box<dyn Any>`**: Never erase concrete types to `dyn Any` with runtime downcasting just to bypass trait bounds or cycles—use typed traits or enums (see [09-rust-type-driven-design-and-error-handling.md](09-rust-type-driven-design-and-error-handling.md)).
 
 ---
 

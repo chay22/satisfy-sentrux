@@ -73,15 +73,7 @@ pub fn validate_amount(amount: i64) -> Result<(), AppError> {
 }
 ```
 
-**Branchless ($\text{CC} = 1$):**
-```rust
-// 1 base + 0 branches = CC 1
-pub fn validate_amount(amount: i64) -> Result<(), AppError> {
-    (amount > 0)
-        .then_some(())
-        .ok_or_else(|| AppError::BadRequest("Amount must be positive".into()))
-}
-```
+> **Avoid forced branchless chains**: Do not rewrite simple guard clauses into `(amount > 0).then_some(()).ok_or_else(...)` merely to move from $\text{CC} = 2$ to $\text{CC} = 1$. Guard clauses with early `return Err(...)` are clearer, clippy-friendly, and already satisfy $\text{CC} \le 2$.
 
 ---
 
@@ -113,7 +105,7 @@ if user.is_active_admin() {
     grant_access();
 }
 ```
-This keeps the caller clean ($\text{CC} \le 2$), maintains short-circuit evaluation, enables isolated unit testing, and expresses clear domain intent (`m09-domain`, `m05-type-driven`).
+This keeps the caller clean ($\text{CC} \le 2$), maintains short-circuit evaluation, enables isolated unit testing, and expresses clear domain intent (see [09-type-driven-design](09-rust-type-driven-design-and-error-handling.md)).
 
 ---
 
@@ -172,3 +164,12 @@ pub async fn handle_create(
 }
 ```
 All four functions have $\text{CC} \le 2$, driving the Gini variance toward zero.
+
+---
+
+### Pattern 5: Type-Driven Branch Elimination (Newtypes & Typestates)
+
+Before splitting runtime `if` checks across helper functions, ask whether invalid states can be rejected once at the boundary:
+
+- **Validated Newtypes**: Validate `Email::parse(raw)?` or `PositiveAmount::try_from(v)?` once at ingress; downstream domain functions receive `PositiveAmount` with $\text{CC} = 1$ and zero defensive `if amount <= 0` branches.
+- **Typestates**: Encode workflow transitions (`Order<Pending>` $\to$ `Order<Paid>`) in types rather than runtime `status == "paid"` checks in every method. See [09-rust-type-driven-design-and-error-handling.md](09-rust-type-driven-design-and-error-handling.md).

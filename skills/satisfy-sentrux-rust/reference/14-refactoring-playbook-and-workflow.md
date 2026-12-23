@@ -1,4 +1,4 @@
-# 08 - Refactoring Playbook & Step-by-Step Workflow
+# 14 - Refactoring Playbook & Step-by-Step Workflow
 
 ## Overview
 
@@ -70,7 +70,7 @@ This playbook provides a systematic, step-by-step methodology to elevate a Rust 
    - Create a leaf file (e.g. `types.rs`, `models.rs`, or `ports.rs`).
    - Move shared definitions to the leaf file.
    - Update both $A$ and $B$ to import from the leaf file.
-3. Verify that cycle edges drop to **0**.
+3. Verify that cycle edges drop to **0** (never mask cycles with `Arc<Mutex<T>>` or `Rc<RefCell<T>>`; see [05-acyclicity](05-acyclicity-and-dependency-cycles.md) and [08-ownership](08-rust-ownership-mutability-and-smart-pointers.md)).
 
 ---
 
@@ -101,7 +101,7 @@ This phase yields the largest gain in **Complexity Equality** (can jump from 6,8
      - `validate_input(...) -> Result<Clean, AppError>` ($\text{CC} \le 2$)
      - `query_or_persist(...) -> Result<Output, AppError>` ($\text{CC} \le 2$)
      - `format_response(...) -> Payload` ($\text{CC} = 1$)
-3. Verify that zero functions exceed $\text{CC} = 2$.
+3. Verify that zero functions exceed $\text{CC} = 2$, and confirm no `.clone()` spam, `.unwrap()`, or lock-across-`.await` bugs were introduced during decomposition (see [07-anti-patterns](07-idiomatic-rust-and-anti-patterns.md) and [10-concurrency](10-rust-concurrency-lifecycle-and-performance.md)).
 
 ---
 

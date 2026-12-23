@@ -73,3 +73,9 @@ To maximize $Q$, keep community sizes and inter-community connections balanced:
 - Keep the number of edges within each module ($e_{cc}$) high.
 - Keep the cross-boundary edges low.
 - Keep the layer flow strictly downward (e.g., `api -> domain -> core`).
+
+---
+
+### 4. Domain Cohesion over Arbitrary File Splitting
+
+Never fragment a cohesive module into 1-line files solely to increase node counts. Cluster types and operations around **domain aggregates** (e.g., `src/domain/wallet/` or `src/domain/billing/`), keep struct fields private behind domain methods, and expose narrow, intentional module APIs. Over-exposing `pub` fields encourages callers in other layers to reach into internals and creates cross-community coupling that drags $Q$ down.

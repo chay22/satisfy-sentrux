@@ -41,7 +41,7 @@ If a utility is needed by multiple layers (e.g. `domain`, `infra`, and `workers`
 
 ### 2. Macro vs Generic Function Deduplication
 
-For repeated error-handling blocks or JSON responses, prefer small generic helper functions over giant macros:
+For repeated error-handling blocks or JSON responses, prefer small generic helper functions over declarative `macro_rules!`. Macros obscure control flow, hurt IDE diagnostics, and still inflate token duplication when expanded or repeated at call sites:
 
 ```rust
 // In src/api/handlers/common.rs
@@ -66,3 +66,9 @@ Instead of writing manual string-to-number or string-to-date loops inside multip
 - Implement `std::str::FromStr` for domain types.
 - Implement `serde::Deserialize` or use custom `#[serde(deserialize_with = "...")]` functions.
 - Centralize parsing in the type definition itself.
+
+---
+
+### 4. DRY Prudence: Keep Unrelated Domain Models Separate
+
+Never merge two distinct domain concepts (for example `WalletSummary` and `InvoiceSummary`) into one over-parameterized struct solely to eliminate similar field definitions. Duplicate *domain models* that evolve independently represent accidental similarity, not true redundancy. Deduplicate **shared infrastructure and cross-cutting mechanics** (date/currency parsers, HTTP client builders, transaction wrappers, response mappers) in `src/core/`, while keeping domain types crisp and decoupled.

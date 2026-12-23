@@ -50,8 +50,8 @@ utils.rs  ──┘
 - Result: `core <──> domain` cycle, violating both acyclicity and layer boundaries!
 
 **The Solution**:
-- Define errors generically in `core::error::AppError` (e.g., accepting `String` or generic context).
-- Domain errors should either be self-contained in `src/domain/error.rs` or implement standard `std::error::Error` without depending on higher-level web errors.
+- Define shared framework-agnostic errors cleanly in `core::error::AppError` (without Axum/SQLx dependencies; e.g., using `thiserror` or generic context).
+- Keep domain errors self-contained in `src/domain/error.rs` (implementing `std::error::Error`) and propagate upward with `?` instead of `.unwrap()`, letting upper layers convert via `From<DomainError> for AppError`.
 
 ---
 
@@ -64,3 +64,13 @@ utils.rs  ──┘
 **The Solution**:
 - Move shared data transfer objects (DTOs) into `src/domain/payment.rs` or `src/infra/dto.rs`.
 - The dependency becomes strictly one-way: `workers -> infra`.
+
+---
+
+### 4. Rejecting Runtime Cycle-Masking (`Arc<Mutex<T>>` / `Rc<RefCell<T>>`)
+
+Never wrap mutually referencing structs in `Arc<Mutex<T>>`, `Rc<RefCell<T>>`, or `Box<dyn Any>` just to silence the borrow checker while leaving two files importing each other:
+- Sentrux still counts the static `use crate::...` and call edges between the two files, so Acyclicity stays broken.
+- Runtime locks and dynamic casts trade compile-time safety for deadlocks or panics.
+
+Instead, extract the shared contract (DTOs or a port trait) downward into a leaf module (`ports.rs` / `types.rs`) and pass `&T` or owned values cleanly. If an in-memory parent/child graph genuinely requires back-references inside one module, use `Weak<T>` rather than strong cycles, and see [08-rust-ownership-mutability-and-smart-pointers.md](08-rust-ownership-mutability-and-smart-pointers.md).

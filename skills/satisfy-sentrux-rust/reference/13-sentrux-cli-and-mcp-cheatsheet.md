@@ -1,4 +1,4 @@
-# 07 - Sentrux CLI & MCP Cheatsheet
+# 13 - Sentrux CLI & MCP Cheatsheet
 
 ## Overview
 

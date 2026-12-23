@@ -1,6 +1,6 @@
 ---
 name: satisfy-sentrux-rust
-description: "Use when analyzing, refactoring, or optimizing Rust codebases to satisfy Sentrux architectural quality gates while maintaining idiomatic Rust design, or when balancing Sentrux scores with Rust coding guidelines. Keywords: sentrux, architecture score, quality signal, cyclomatic complexity, gini, modularity, acyclicity, rules.toml, dependency cycle, rust, rust-skills, actionbook, coding-guidelines, idiomatic rust, anti-pattern, ownership"
+description: "Use when analyzing, refactoring, or optimizing Rust codebases to satisfy Sentrux architectural quality gates while writing idiomatic, ownership-sound Rust (zero dependency cycles, CC <= 2, modular boundaries, type-driven design, safe concurrency). Keywords: sentrux, architecture score, quality signal, cyclomatic complexity, gini, modularity, acyclicity, rules.toml, dependency cycle, rust, ownership, lifetimes, typestate, concurrency, rust conventions, clippy, idiomatic rust, anti-pattern"
 ---
 
 # Satisfy Sentrux (Rust Edition): Architecture & Idiomatic Quality Guide
@@ -22,44 +22,15 @@ Because the geometric mean multiplies all five factors, **a deficit in any singl
 
 ---
 
-## Companion Skills: Rust Action Book (`actionbook/rust-skills`)
+## Dual-Gate Reasoning Order (Top-Down Before Syntax Edits)
 
-To prevent metric-gaming and maintain idiomatic Rust quality, this skill pairs directly with **[Rust Action Book Skills](https://github.com/actionbook/rust-skills)**.
+When refactoring for Sentrux or resolving compiler errors introduced by decomposition, trace top-down instead of patching symptoms with `.clone()`, `unwrap()`, or runtime locks:
 
-### 1. Harness & User Prerequisite Check
-When this skill is loaded, the agent **MUST check** if `actionbook/rust-skills` (or its components: `rust-router`, `coding-guidelines`, `m01-ownership`) is installed in the workspace or agent environment (`~/.claude/skills/`, `~/.agents/skills/`, or project skills).
+1. **Domain Constraints (WHY)**: Clarify business invariants, entity vs. value object roles, lifecycle boundaries, and failure semantics.
+2. **Design Choices (WHAT)**: Choose module boundaries, port traits, newtypes/typestates, and `thiserror`/`anyhow` error domains ([09-type-driven-errors](reference/09-rust-type-driven-design-and-error-handling.md)).
+3. **Language Mechanics (HOW)**: Choose moves, `&T`/`&mut T`, `Cow`, or smart pointers cleanly ([08-ownership-smart-pointers](reference/08-rust-ownership-mutability-and-smart-pointers.md)).
 
-- **If NOT installed**, the agent MUST prompt the user to install the companion skills:
-  ```bash
-  npx skills add actionbook/rust-skills
-  ```
-- **Cognitive Fallback (Self-Guiding Mode)**: If external skills cannot be installed immediately, the agent **MUST internally adopt the Meta-Cognition Framework and Rust Guidelines**:
-  - **Layer 3: Domain Constraints (WHY)**: Align with business rules, data lifecycles, and audit invariants.
-  - **Layer 2: Design Choices (WHAT)**: Select idiomatic architectures (typestates, RAII, zero-cost abstractions).
-  - **Layer 1: Language Mechanics (HOW)**: Honor borrow checker semantics, error propagation (`?`), and type safety.
-  - **Never skip directly to AST tweaking** without tracing through Layers 3 and 2.
-
-### 2. Companion Skills Catalog
-
-| Group | Skill | Core Focus | Trigger / Role |
-| :--- | :--- | :--- | :--- |
-| **Core** | `rust-router` | Master router for Rust architectural questions | Invoked first for cross-layer reasoning |
-| **Core** | `rust-learner` | Crate version & API lookup | Dependencies & version-specific features |
-| **Core** | `coding-guidelines`| Rust coding conventions & style lookup | Idiomacy checks, naming, doc conventions |
-| **Mechanics** | `m01-ownership` | Data ownership & lifetime management | `E0382`, `E0597`, move vs borrow |
-| **Mechanics** | `m02-resource` | Allocation & smart pointer selection | `Box`, `Rc`, `Arc`, `RefCell` |
-| **Mechanics** | `m03-mutability`| Mutation boundaries & interior mutability | `mut`, `Cell`, `E0596`, `E0499` |
-| **Mechanics** | `m04-zero-cost` | Compile-time vs runtime polymorphism | Generics, trait objects (`dyn`), `E0277` |
-| **Mechanics** | `m05-type-driven`| Preventing invalid states with types | Newtypes, typestates, `PhantomData` |
-| **Mechanics** | `m06-error-handling` | Domain errors vs bugs | `Result`, `Error`, `panic!`, `?` operator |
-| **Mechanics** | `m07-concurrency` | Concurrency & asynchronous execution | `Send`, `Sync`, `tokio`, threads |
-| **Design** | `m09-domain` | Domain modeling & entity boundaries | DDD, value objects, boundaries |
-| **Design** | `m10-performance`| Hot paths, allocations & profiling | Benchmarking, cache locality |
-| **Design** | `m11-ecosystem` | Crate selection & dependency governance | Vetting third-party crates |
-| **Design** | `m12-lifecycle` | Resource cleanup & RAII | `Drop`, lazy initialization |
-| **Design** | `m13-domain-error` | Fault tolerance & error domains | Retries, fallback, circuit breaker |
-| **Design** | `m14-mental-model`| Idiomatic Rust reasoning & core concepts | Understanding Rust semantics |
-| **Design** | `m15-anti-pattern`| Identifying & purging code smells | Metric deception, clone abuse, bad abstractions |
+> If fixing a borrow-checker error takes more than two mechanical workarounds, step back and redesign the ownership boundary or extract a leaf module. See [07-idiomatic-rust-and-anti-patterns.md](reference/07-idiomatic-rust-and-anti-patterns.md).
 
 ---
 
@@ -70,7 +41,7 @@ When this skill is loaded, the agent **MUST check** if `actionbook/rust-skills` 
 | **Complexity ($\text{CC} \le 2$)** | Hiding `&&`/`||` with `[a, b].into_iter().all(...)`. Loses short-circuiting and harms readability. | Extract cohesive predicate functions (`user.is_authorized()`), or use natural early returns. |
 | **Complexity ($\text{CC} \le 2$)** | Over-complicating logic with forced branchless chains `(!cond).then_some(...).ok_or_else(...)`. | Guard clauses with early `return Err(...)` or the standard `?` operator. |
 | **Acyclicity ($10,000$)** | Slapping `Arc<Mutex<T>>` or `Box<dyn Any>` everywhere to bypass borrow/cycle checks at runtime. | Leaf extraction: Move shared DTOs/types/traits to a dedicated leaf module (`types.rs` or `ports.rs`). |
-| **Equality (Gini)** | Shoving nested branches into complex declarative macros just because Tree-sitter skips macro bodies. | Type-driven state machine (`m05-type-driven`) or trait polymorphism (`m04-zero-cost`). |
+| **Equality (Gini)** | Shoving nested branches into complex declarative macros just because Tree-sitter skips macro bodies. | Type-driven state machine or trait polymorphism ([09-type-driven](reference/09-rust-type-driven-design-and-error-handling.md)). |
 | **Modularity ($Q$)** | Splitting modules arbitrarily into 1-line files without semantic boundaries. | Logical domain clustering: grouping related operations around entities and sub-routers. |
 
 ---
@@ -146,24 +117,37 @@ pub async fn handle_request(
 
 ## Complete Reference Catalog
 
-Detailed architectural deep dives, proofs, templates, and case studies are located in [`reference/`](reference/):
+Open only the reference files relevant to your current bottleneck or compiler error ([`reference/`](reference/)):
 
-| Ref # | Document | Scope & Key Takeaways |
+### Part I — Sentrux Engine & The 5 Pillars
+| Ref # | Document | Scope & Triggers |
 | :--- | :--- | :--- |
-| **01** | [**Architecture & Scoring Engine**](reference/01-sentrux-architecture-and-scoring-engine.md) | Geometric mean formula, AST parsing pipeline, graph construction, and scoring tiers. |
-| **02** | [**Complexity & Equality (Gini)**](reference/02-cyclomatic-complexity-and-equality-gini.md) | Tree-sitter AST nodes, Gini inequality derivation, and idiomatic Rust flattening patterns without metric deception. |
-| **03** | [**Modularity ($Q$) & Community Graph**](reference/03-modularity-q-and-community-graph.md) | Newman's $Q$ modularity, quadratic penalty of hub files, and hierarchical route delegation. |
+| **01** | [**Architecture & Scoring Engine**](reference/01-sentrux-architecture-and-scoring-engine.md) | Geometric mean formula, AST parsing pipeline, graph construction, scoring tiers. |
+| **02** | [**Complexity & Equality (Gini)**](reference/02-cyclomatic-complexity-and-equality-gini.md) | Tree-sitter AST nodes, Gini math, early returns, domain predicates, stage delegates, typestate branch elimination. |
+| **03** | [**Modularity ($Q$) & Community Graph**](reference/03-modularity-q-and-community-graph.md) | Newman's $Q$, hub degree penalty, sub-router delegation, domain aggregate cohesion. |
 | **04** | [**Layering, Boundaries & rules.toml**](reference/04-layering-boundaries-and-rules-toml.md) | Full specification for `.sentrux/rules.toml` (`[constraints]`, `[[layers]]`, `[[boundaries]]`). |
-| **05** | [**Acyclicity & Dependency Cycles**](reference/05-acyclicity-and-dependency-cycles.md) | Tarjan's SCC algorithm, breaking mutual references via leaf extraction, and cycle prevention. |
-| **06** | [**Redundancy & Code Duplication**](reference/06-redundancy-and-code-duplication.md) | Token clone detection, leaf utility placement in `core/`, and trait-based deserialization. |
-| **07** | [**Sentrux CLI & MCP Cheatsheet**](reference/07-sentrux-cli-and-mcp-cheatsheet.md) | Commands (`check`, `gate`, `mcp`, `scan`), MCP tools, and metric inspection techniques. |
-| **08** | [**Refactoring Playbook & Workflow**](reference/08-refactoring-playbook-and-step-by-step-workflow.md) | The battle-tested 6-phase optimization workflow from baseline to 8,764+ with dual-gate verification. |
-| **09** | [**Case Study: 6,500 to 8,764**](reference/09-case-study-from-6500-to-8764.md) | Real-world empirical case study of an async Rust backend showing exact metric deltas. |
-| **10** | [**CI/CD & GitHub Actions Gating**](reference/10-ci-cd-and-github-actions.md) | Automating `sentrux check` and `sentrux gate` in GitHub Actions to block PR regressions. |
-| **11** | [**Rust Quirks & AST Edge Cases**](reference/11-rust-quirks-and-edge-cases.md) | Re-exports (`pub use`), macro parsing, dynamic dispatch (`dyn Trait`), and module layouts. |
-| **12** | [**Production rules.toml Templates**](reference/12-rules-toml-architecture-templates.md) | Drop-in templates for Clean Architecture, Web APIs (Axum/Actix), and CLI tools. |
-| **13** | [**Cross-Language Equivalency Matrix**](reference/13-cross-language-equivalency-matrix.md) | Tree-sitter AST and refactoring patterns for TypeScript/JavaScript, Python, and Go. |
-| **14** | [**Rust Skills Coexistence & Idiomacy**](reference/14-rust-skills-coexistence-and-idiomacy-guide.md) | In-depth integration guide for pairing Sentrux with `actionbook/rust-skills` to prevent metric deception. |
+| **05** | [**Acyclicity & Dependency Cycles**](reference/05-acyclicity-and-dependency-cycles.md) | Tarjan's SCC, leaf extraction, port traits, rejecting `Arc<Mutex<T>>` cycle-masking. |
+| **06** | [**Redundancy & Code Duplication**](reference/06-redundancy-and-code-duplication.md) | Clone detection, `src/core/` utilities, `FromStr`/deserializers, DRY prudence, macro restraint. |
+
+### Part II — Idiomatic Rust Mastery (Self-Contained)
+| Ref # | Document | Scope & Triggers |
+| :--- | :--- | :--- |
+| **07** | [**Idiomatic Rust & Anti-Patterns**](reference/07-idiomatic-rust-and-anti-patterns.md) | Dual-Gate mandate, 3-layer reasoning, metric-deception & Rust code-smell audits, 4-question review. |
+| **08** | [**Ownership, Mutability & Smart Pointers**](reference/08-rust-ownership-mutability-and-smart-pointers.md) | Fixing `E0382`, `E0597`, `E0506`, `E0507`, `E0515`, `E0716`, `E0106`, `E0596`, `E0499`, `E0502`; `&T`/`Cow`/`Box`/`Rc`/`Arc`/`Weak`/`Cell`/`RefCell`. |
+| **09** | [**Type-Driven Design & Error Handling**](reference/09-rust-type-driven-design-and-error-handling.md) | Newtypes, typestates, `PhantomData`, sealed traits, DDD boundaries, `impl Trait` vs `dyn Trait` (`E0277`), `Result`/`?`, `thiserror` vs `anyhow`. |
+| **10** | [**Concurrency, Lifecycle & Performance**](reference/10-rust-concurrency-lifecycle-and-performance.md) | `Send`/`Sync`, scoped locks across `.await`, CPU vs I/O, `Drop`/RAII, `OnceLock`/`LazyLock`, `with_capacity` allocation hygiene. |
+| **11** | [**Coding Guidelines & Crate Hygiene**](reference/11-rust-coding-guidelines-and-crate-hygiene.md) | Naming (`no get_`, `as_`/`to_`/`into_`), modern stdlib replacements, `clippy`/`rustfmt`, `Cargo.toml` visibility (`E0425`, `E0433`, `E0603`), `unsafe` restraint. |
+| **12** | [**Rust Quirks & AST Edge Cases**](reference/12-rust-quirks-and-ast-edge-cases.md) | `pub use` facade trap, macro AST parsing, `dyn Trait` boundary isolation, Rust 2021/2024 module layouts. |
+
+### Part III — Execution, Templates & Case Studies
+| Ref # | Document | Scope & Triggers |
+| :--- | :--- | :--- |
+| **13** | [**Sentrux CLI & MCP Cheatsheet**](reference/13-sentrux-cli-and-mcp-cheatsheet.md) | Commands (`check`, `gate`, `mcp`, `scan`), MCP tool catalog, inspecting sub-metrics & CC hotspots. |
+| **14** | [**Refactoring Playbook & Workflow**](reference/14-refactoring-playbook-and-workflow.md) | 6-phase optimization workflow from baseline to 8,500+ with Dual-Gate verification. |
+| **15** | [**Production rules.toml Templates**](reference/15-rules-toml-architecture-templates.md) | Drop-in templates for Clean Architecture, Web APIs (Axum/Actix), and CLIs. |
+| **16** | [**Case Study: 6,500 to 8,764**](reference/16-case-study-from-6500-to-8764.md) | Empirical async Rust backend refactoring showing exact metric deltas. |
+| **17** | [**CI/CD & GitHub Actions Gating**](reference/17-ci-cd-and-github-actions.md) | Automating `sentrux check` and ephemeral `sentrux gate` in CI without committing `baseline.json`. |
+| **18** | [**Cross-Language Equivalency Matrix**](reference/18-cross-language-equivalency-matrix.md) | Tree-sitter AST and refactoring equivalency for TypeScript/JavaScript, Python, and Go. |
 
 ---
 
@@ -182,4 +166,4 @@ sentrux check .
 
 ### Self-Audit Question
 > *"Did this refactoring make the code genuinely cleaner, or did it just trick the Tree-sitter node count?"*  
-> If any change reduced readability, broke short-circuit semantics, or introduced unnecessary runtime wrappers, **revert it and re-architect using type-driven design (`m05-type-driven`) or leaf extraction (`m01-ownership`)**.
+> If any change reduced readability, broke short-circuit semantics, or introduced unnecessary runtime wrappers, **revert it and re-architect using type-driven design ([09](reference/09-rust-type-driven-design-and-error-handling.md)) or clean ownership & leaf extraction ([08](reference/08-rust-ownership-mutability-and-smart-pointers.md))**.

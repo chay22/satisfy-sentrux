@@ -1,7 +1,6 @@
 # Satisfy Sentrux Skills
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Skills](https://img.shields.io/badge/skills.sh-compatible-success)](https://skills.sh)
 
 **Satisfy Sentrux skills guide AI coding agents to systematically satisfy Sentrux architectural quality gates, eliminate dependency cycles, reduce cyclomatic complexity, and achieve 8,500+ to 9,000+ quality scores—without sacrificing idiomatic code quality.**
 
@@ -24,53 +23,86 @@ This repository provides **two distinct skills**. They share the same core archi
 
 ## Installation
 
-You can install either skill directly into your project using `npx skills@latest add`:
+Install directly from GitHub using [`install.sh`](install.sh) (requires only `curl` and `tar`, with zero external package managers or third-party registries).
 
-### Option A: Interactive Selection
-Run the command and select either `satisfy-sentrux` or `satisfy-sentrux-rust` from the prompt:
+### Option A: Interactive Installer (`curl`)
+Run the installer without flags to interactively choose your skill, agent harness(es), and project vs. global scope:
 
 ```bash
-npx skills@latest add chay22/satisfy-sentrux
+curl -fsSL https://raw.githubusercontent.com/chay22/satisfy-sentrux/main/install.sh | bash
 ```
 
-### Option B: Install Directly by Name
+### Option B: Direct One-Line Install
+
+By default, one-line installs target `.agents/skills` (Antigravity & universal `.agents` standard) in the current project directory:
 
 **For language-agnostic / general projects:**
 ```bash
-npx skills@latest add chay22/satisfy-sentrux --skill satisfy-sentrux
+curl -fsSL https://raw.githubusercontent.com/chay22/satisfy-sentrux/main/install.sh | bash -s -- --skill satisfy-sentrux
 ```
 
 **For Rust-focused projects:**
 ```bash
-npx skills@latest add chay22/satisfy-sentrux --skill satisfy-sentrux-rust
+curl -fsSL https://raw.githubusercontent.com/chay22/satisfy-sentrux/main/install.sh | bash -s -- --skill satisfy-sentrux-rust
+```
+
+**Install for Claude Code (or multiple harnesses at once):**
+```bash
+# Claude Code only (project-local .claude/skills)
+curl -fsSL https://raw.githubusercontent.com/chay22/satisfy-sentrux/main/install.sh | bash -s -- --skill satisfy-sentrux --agent claude
+
+# Both Antigravity (.agents/skills) and Claude Code (.claude/skills)
+curl -fsSL https://raw.githubusercontent.com/chay22/satisfy-sentrux/main/install.sh | bash -s -- --skill satisfy-sentrux --agent agents,claude
 ```
 
 > [!TIP]
-> To install globally across all your coding agent workspaces, append the `-g` flag:
+> To install globally in your home directory, append `-g` (or `--global`). To pin a specific tag or commit SHA, pass `--ref <ref>`:
 > ```bash
-> npx skills@latest add chay22/satisfy-sentrux --skill satisfy-sentrux -g
+> curl -fsSL https://raw.githubusercontent.com/chay22/satisfy-sentrux/main/install.sh | bash -s -- --skill satisfy-sentrux --agent agents,claude -g
 > ```
+
+### Supported Agent Harnesses
+
+Pass any of the following via `--agent <name>` (comma-separated or repeated):
+
+| Harness Flag | Aliases | Project Path (default) | Global Path (`-g`) |
+| :--- | :--- | :--- | :--- |
+| `agents` *(default)* | `antigravity`, `universal` | `.agents/skills` | `~/.agents/skills` |
+| `claude` | `claude-code` | `.claude/skills` | `~/.claude/skills` |
+| `cursor` | — | `.cursor/skills` | `~/.cursor/skills` |
+| `codex` | — | `.codex/skills` | `~/.codex/skills` |
+| `opencode` | — | `.opencode/skills` | `~/.config/opencode/skills` |
+| `windsurf` | — | `.windsurf/skills` | `~/.codeium/windsurf/skills` |
+| `copilot` | `github` | `.github/skills` | `~/.copilot/skills` |
+| `gemini` | — | `.gemini/skills` | `~/.gemini/skills` |
+| `detected` | — | Existing harness directories in workspace (falls back to `agents`) | Existing harness directories in `$HOME` |
+| `all` | — | All supported harness directories above | All supported global directories above |
+
+For any other harness or custom directory, pass `--dir <path>`. You can also pass `--replace` to automatically remove the mutually exclusive sibling skill if it is already installed in the target directory, or `--dry-run` to preview the installation paths.
+
+### Option C: Manual / Local Clone Install
+
+If you prefer inspecting files locally before installing:
+
+```bash
+git clone --depth 1 https://github.com/chay22/satisfy-sentrux.git /tmp/satisfy-sentrux
+/tmp/satisfy-sentrux/install.sh --skill satisfy-sentrux --agent agents
+rm -rf /tmp/satisfy-sentrux
+```
 
 ---
 
-## 🦀 For Rust Users: Companion Skills (`actionbook/rust-skills`)
+## 🦀 Self-Contained Idiomatic Rust Quality (`satisfy-sentrux-rust`)
 
 > [!IMPORTANT]
 > **Never sacrifice idiomatic Rust for metric gaming.**  
 > Hiding `&&` with iterator arrays, abusing branchless combinators, or slapping `Arc<Mutex<T>>` everywhere to deceive Sentrux score metrics is an anti-pattern. Real structural excellence requires balancing high Sentrux scores with idiomatic Rust code.
 
-When using `satisfy-sentrux-rust`, we strongly recommend (and the skill actively prompts) installing the public **[actionbook/rust-skills](https://github.com/actionbook/rust-skills)** companion suite:
-
-```bash
-npx skills add actionbook/rust-skills
-```
-
-This equips your agent with:
-- **Core Routers & Guidelines**: `rust-router`, `rust-learner`, `coding-guidelines`
-- **Layer 1 Mechanics (`m01`–`m07`)**: `m01-ownership`, `m02-resource`, `m03-mutability`, `m04-zero-cost`, `m05-type-driven`, `m06-error-handling`, `m07-concurrency`
-- **Layer 2 Design (`m09`–`m15`)**: `m09-domain`, `m10-performance`, `m11-ecosystem`, `m12-lifecycle`, `m13-domain-error`, `m14-mental-model`, `m15-anti-pattern`
-
-If not installed, `satisfy-sentrux-rust` prompts for installation or automatically falls back to self-guiding through this 3-layer meta-cognition model to ensure code remains idiomatic.
+`satisfy-sentrux-rust` is **100% self-contained** with no external skill downloads required. It combines Sentrux architectural rules with built-in Rust mastery references covering:
+- **Dual-Gate Reasoning & Anti-Patterns**: 3-layer top-down reasoning (Domain → Design → Mechanics) and metric-deception audits
+- **Ownership, Mutability & Smart Pointers**: Resolving `E0382`/`E0597`/`E0596` cleanly during function and module decomposition without `.clone()` abuse
+- **Type-Driven Design & Error Handling**: Newtypes, typestates, `impl Trait` vs `dyn Trait`, `Result`/`?`, `thiserror` vs `anyhow`
+- **Concurrency, Lifecycle & Coding Guidelines**: `Send`/`Sync`, lock scoping across `.await`, RAII/`Drop`, `OnceLock`/`LazyLock`, naming, and crate hygiene
 
 ---
 
@@ -97,10 +129,12 @@ Each skill contains a complete `SKILL.md` instruction file along with deep-dive 
   *Language-Agnostic Edition.* Universal architectural guidelines and AST refactoring rules for TypeScript, Python, Go, Java, C#, and polyglot stacks to pass `sentrux check` quality gates.
 
 - [**satisfy-sentrux-rust/SKILL.md**](https://github.com/chay22/satisfy-sentrux/blob/main/skills/satisfy-sentrux-rust/SKILL.md)  
-  *Rust Edition.* Dedicated Rust optimization guide tailored for Rust Tree-sitter AST nodes (`match_arm`, `if_expression`), borrow checker safety, and Cargo workspaces, balanced with `actionbook/rust-skills` to reject metric-deception hacks.
+  *Rust Edition.* Self-contained Rust optimization guide tailored for Rust Tree-sitter AST nodes (`match_arm`, `if_expression`), ownership/borrow-checker safety, type-driven design, concurrency, and Cargo workspaces—rejecting metric-deception hacks.
 
 ---
 
-## License
+## License & Acknowledgments
 
 This project is licensed under the [MIT License](LICENSE).
+
+Portions of the Rust architectural reasoning, coding conventions, and anti-pattern guidance bundled in `satisfy-sentrux-rust` were adapted and rewritten from [actionbook/rust-skills](https://github.com/actionbook/rust-skills) (MIT License, ZhangHanDong).

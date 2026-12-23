@@ -1,4 +1,4 @@
-# 09 - Case Study: Elevating a Production Rust Backend from 6,500 to 8,764
+# 16 - Case Study: Elevating a Production Rust Backend from 6,500 to 8,764
 
 ## Executive Summary
 
